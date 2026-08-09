@@ -17,6 +17,7 @@ export function SavingsModal({ mode, open, available = 0, onConfirm, onCancel })
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const amountRef = useRef(null);
 
   const isWithdrawal = mode === "withdrawal";
@@ -29,6 +30,7 @@ export function SavingsModal({ mode, open, available = 0, onConfirm, onCancel })
     setAmount("");
     setReason("");
     setError("");
+    setSubmitting(false);
     amountRef.current?.focus();
     const onKey = (e) => { if (e.key === "Escape") onCancel(); };
     window.addEventListener("keydown", onKey);
@@ -38,14 +40,17 @@ export function SavingsModal({ mode, open, available = 0, onConfirm, onCancel })
   if (!open) return null;
 
   const submit = () => {
+    if (submitting) return;
     const msg = isWithdrawal ? validateWithdrawalAmount(amount, available) : validateDepositAmount(amount);
     if (msg) {
       setError(msg);
       amountRef.current?.focus();
       return;
     }
+    setSubmitting(true);
     const ok = onConfirm(parseFloat(amount), reason.trim());
     if (ok === false) {
+      setSubmitting(false);
       setError(`You only have ${fmt(available)} available in savings.`);
       return;
     }
@@ -112,7 +117,7 @@ export function SavingsModal({ mode, open, available = 0, onConfirm, onCancel })
 
         <div className="pt-dialog-actions">
           <Button variant="ghost" onClick={onCancel} type="button">Cancel</Button>
-          <Button onClick={submit} type="button">{confirmLabel}</Button>
+          <Button onClick={submit} type="button" disabled={submitting}>{confirmLabel}</Button>
         </div>
       </div>
     </div>

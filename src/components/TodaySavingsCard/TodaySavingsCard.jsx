@@ -18,6 +18,7 @@ import "./TodaySavingsCard.css";
 export function TodaySavingsCard({ current, todayAmount, remainingShortfall, onUse, onCover }) {
   const isShort = remainingShortfall > 0;
   const canCover = isShort && remainingShortfall <= current;
+  const projectedSavings = todayAmount > 0 ? todayAmount : 0;
 
   return (
     <div className="pt-card today-savings-card pt-fade-up">
@@ -40,15 +41,16 @@ export function TodaySavingsCard({ current, todayAmount, remainingShortfall, onU
             </Button>
           ) : (
             <p className="today-savings-insufficient">
-              Not enough savings.<br />
-              Available: {fmt(current)} · Required: {fmt(remainingShortfall)}
+              Not enough savings to cover this shortfall.
+              <br />
+              Available: {fmt(current)} · Needed: {fmt(remainingShortfall)}
             </p>
           )}
         </>
       ) : (
         <div className="today-savings-row">
-          <span className="today-savings-today-label">Today's Saving</span>
-          <span className="today-savings-today-value">{todayAmount > 0 ? fmtSigned(todayAmount) : fmt(0)}</span>
+          <span className="today-savings-today-label">Projected Savings</span>
+          <span className="today-savings-today-value">{fmt(projectedSavings)}</span>
         </div>
       )}
 

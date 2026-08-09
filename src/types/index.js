@@ -16,20 +16,26 @@
  * @property {number} received
  * @property {Expense[]} expenses
  *
- * @typedef {"automatic"|"deposit"|"withdrawal"} SavingsTransactionType
+ * @typedef {"automatic"|"deposit"|"withdrawal"|"shortfall_coverage"|"reversal"} SavingsTransactionType
  *
  * @typedef {Object} SavingsTransaction
  * @property {string} id
- * @property {SavingsTransactionType} type - "automatic" (day-end remainder), "deposit" (manual add), or "withdrawal" (manual/shortfall use)
+ * @property {SavingsTransactionType} type
  * @property {number} amount - always stored positive; `type` determines whether it adds to or subtracts from the balance
  * @property {string} date - local YYYY-MM-DD this transaction is attributed to
  * @property {string} [description]
  * @property {string} [sourceDay] - local YYYY-MM-DD of the day record this was generated from (set for "automatic" entries and shortfall-cover withdrawals; used to keep them idempotent/reconcilable)
+ * @property {string} [reversalOf]
  * @property {string} createdAt - full ISO timestamp
+ *
+ * @typedef {Object} SavingsGoal
+ * @property {string} name
+ * @property {number} target
  *
  * @typedef {Object} AppData
  * @property {Record<string, DayRecord>} days - keyed by local YYYY-MM-DD
  * @property {SavingsTransaction[]} savings - the complete, persisted savings transaction history
+ * @property {SavingsGoal|null} savingsGoal
  * @property {1} version
  */
 
@@ -54,5 +60,5 @@ export const DATA_VERSION = 1;
 
 /** @returns {AppData} */
 export function emptyAppData() {
-  return { version: DATA_VERSION, days: {}, savings: [] };
+  return { version: DATA_VERSION, days: {}, savings: [], savingsGoal: null };
 }

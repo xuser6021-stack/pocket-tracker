@@ -49,7 +49,7 @@ export default function App() {
           />
         )}
         {tab === "week" && (
-          <Week days={appData.days} anchor={weekAnchor} onAnchorChange={setWeekAnchor} />
+          <Week days={appData.days} savings={appData.savings} anchor={weekAnchor} onAnchorChange={setWeekAnchor} />
         )}
         {tab === "month" && (
           <Month days={appData.days} onInspectWeek={goToWeek} />
@@ -66,8 +66,11 @@ export default function App() {
         {tab === "savings" && (
           <Savings
             savings={appData.savings}
+            savingsGoal={appData.savingsGoal}
             depositSavings={appData.depositSavings}
             withdrawSavings={appData.withdrawSavings}
+            undoSavingsWithdrawal={appData.undoSavingsWithdrawal}
+            setSavingsGoal={appData.setSavingsGoal}
             flash={flash}
           />
         )}

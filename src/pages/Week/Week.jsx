@@ -3,6 +3,7 @@ import { Wallet, TrendingDown, PiggyBank, Percent } from "lucide-react";
 import { addWeeks, formatWeekRange, weekDates, formatDayShort, todayISO } from "../../lib/dates.js";
 import { aggregate, categoryTotals, buildInsights, daySpent, daySaved } from "../../lib/calculations.js";
 import { fmt, fmtSigned, fmtPct } from "../../lib/format.js";
+import { calculateSavingsSummary } from "../../lib/savings.js";
 import { StatCard } from "../../components/StatCard/StatCard.jsx";
 import { WeeklyChart } from "../../components/WeeklyChart/WeeklyChart.jsx";
 import { CategoryBreakdown } from "../../components/CategoryBreakdown/CategoryBreakdown.jsx";
@@ -11,7 +12,7 @@ import { EmptyState } from "../../components/ui/EmptyState.jsx";
 import { CATEGORY_MAP, DEFAULT_CATEGORY } from "../../types/index.js";
 import "./Week.css";
 
-export function Week({ days, anchor, onAnchorChange }) {
+export function Week({ days, savings, anchor, onAnchorChange }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const today = todayISO();
 
@@ -20,6 +21,7 @@ export function Week({ days, anchor, onAnchorChange }) {
   const totals = useMemo(() => aggregate(days, validDates), [days, validDates]);
   const cats = useMemo(() => categoryTotals(days, validDates), [days, validDates]);
   const insights = useMemo(() => buildInsights(days, validDates), [days, validDates]);
+  const weekSavingsSummary = useMemo(() => calculateSavingsSummary(savings, validDates), [savings, validDates]);
   const hasData = validDates.some((d) => days[d]);
 
   const chartData = dates.map((d) => ({
@@ -46,6 +48,15 @@ export function Week({ days, anchor, onAnchorChange }) {
             <StatCard label="Saved" value={fmt(totals.saved)} emphasis icon={PiggyBank} />
             <StatCard label="Savings rate" value={fmtPct(totals.rate)} icon={Percent} />
           </div>
+
+          <section className="pt-card week-section">
+            <div className="week-section-title">Savings this week</div>
+            <div className="week-savings-summary">
+              <div className="week-savings-row"><span>Saved</span><strong>{fmt(weekSavingsSummary.automaticSavings + weekSavingsSummary.manualDeposits - weekSavingsSummary.withdrawals)}</strong></div>
+              <div className="week-savings-row"><span>Used</span><strong>{fmt(weekSavingsSummary.withdrawals)}</strong></div>
+              <div className="week-savings-row"><span>Net change</span><strong>{fmt(weekSavingsSummary.netChange)}</strong></div>
+            </div>
+          </section>
 
           <section className="pt-card week-section">
             <div className="week-section-title">Daily breakdown</div>

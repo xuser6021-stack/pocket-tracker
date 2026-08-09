@@ -106,6 +106,33 @@
   border-top: 1px dashed var(--border);
 }
 
+.week-savings-summary {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.week-savings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.week-savings-row:last-child {
+  border-bottom: none;
+}
+
+.week-savings-row span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.week-savings-row strong {
+  color: var(--text);
+  font-size: 14px;
+}
+
 .insights-list {
   display: flex;
   flex-direction: column;

@@ -7,13 +7,11 @@ const STORAGE_KEY = "pocket-tracker:data";
 const THEME_KEY = "pocket-tracker:theme";
 
 function isValidAppData(data) {
-  return (
-    data &&
-    typeof data === "object" &&
-    typeof data.days === "object" &&
-    data.days !== null &&
-    !Array.isArray(data.days)
-  );
+  if (!data || typeof data !== "object") return false;
+  if (typeof data.days !== "object" || data.days === null || Array.isArray(data.days)) return false;
+  if (data.savings !== undefined && !Array.isArray(data.savings)) return false;
+  if (data.savingsGoal !== undefined && data.savingsGoal !== null && typeof data.savingsGoal !== "object") return false;
+  return true;
 }
 
 // Backups/localStorage written before the Savings Wallet feature existed
@@ -21,6 +19,14 @@ function isValidAppData(data) {
 // history rather than rejecting the file or losing the rest of the data.
 function normalizeSavings(parsed) {
   return Array.isArray(parsed.savings) ? parsed.savings : [];
+}
+
+function normalizeSavingsGoal(parsed) {
+  if (!parsed || !parsed.savingsGoal || typeof parsed.savingsGoal !== "object") return null;
+  const name = typeof parsed.savingsGoal.name === "string" ? parsed.savingsGoal.name.trim() : "";
+  const target = Number(parsed.savingsGoal.target);
+  if (!name || !Number.isFinite(target) || target <= 0) return null;
+  return { name, target };
 }
 
 /**
@@ -34,7 +40,7 @@ export function loadData() {
     if (!raw) return emptyAppData();
     const parsed = JSON.parse(raw);
     if (!isValidAppData(parsed)) return emptyAppData();
-    return { version: DATA_VERSION, days: parsed.days, savings: normalizeSavings(parsed) };
+    return { version: DATA_VERSION, days: parsed.days, savings: normalizeSavings(parsed), savingsGoal: normalizeSavingsGoal(parsed) };
   } catch {
     // Corrupted JSON, storage disabled, or private-mode quota issues.
     return emptyAppData();
@@ -50,7 +56,7 @@ export function saveData(data) {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: DATA_VERSION, days: data.days, savings: data.savings || [] })
+      JSON.stringify({ version: DATA_VERSION, days: data.days, savings: data.savings || [], savingsGoal: data.savingsGoal || null })
     );
     return true;
   } catch {
@@ -79,7 +85,7 @@ export function saveThemePreference(pref) {
 /** Serialize current data as a downloadable JSON backup string. */
 export function serializeBackup(data) {
   return JSON.stringify(
-    { version: DATA_VERSION, exportedAt: new Date().toISOString(), days: data.days, savings: data.savings || [] },
+    { version: DATA_VERSION, exportedAt: new Date().toISOString(), days: data.days, savings: data.savings || [], savingsGoal: data.savingsGoal || null },
     null,
     2
   );
@@ -100,7 +106,7 @@ export function parseBackup(text) {
   if (!isValidAppData(parsed)) {
     throw new Error("This file doesn't look like a Pocket Tracker backup.");
   }
-  return { version: DATA_VERSION, days: parsed.days, savings: normalizeSavings(parsed) };
+  return { version: DATA_VERSION, days: parsed.days, savings: normalizeSavings(parsed), savingsGoal: normalizeSavingsGoal(parsed) };
 }
 
 export function clearAllData() {

@@ -2,23 +2,45 @@
 // numbers, so — same convention as calculations.js — they all route
 // through this file rather than recomputing sums locally.
 
-import { daySaved } from "./calculations.js";
 import { fmt } from "./format.js";
 
 export const AUTOMATIC_DESCRIPTION = "Automatic daily saving";
 export const SHORTFALL_DESCRIPTION = "Covered daily shortfall";
 
-/**
- * The portion of a day's remaining money that should become automatic
- * savings. Never negative — overspending is never auto-withdrawn.
- * @param {import("../types/index.js").DayRecord} day
- */
-export function automaticSavingsAmount(day) {
-  return Math.max(daySaved(day), 0);
+function signedAmount(t) {
+  switch (t.type) {
+    case "withdrawal":
+    case "shortfall_coverage":
+      return -t.amount;
+    case "reversal":
+      return t.amount;
+    default:
+      return t.amount;
+  }
 }
 
-function signedAmount(t) {
-  return t.type === "withdrawal" ? -t.amount : t.amount;
+function isPositiveContribution(t) {
+  return t.type === "automatic" || t.type === "deposit" || t.type === "reversal";
+}
+
+function isWithdrawalContribution(t) {
+  return t.type === "withdrawal" || t.type === "shortfall_coverage";
+}
+
+export function calculateDailyRemaining(day) {
+  if (!day) return 0;
+  const received = Number(day.received) || 0;
+  const expenses = Array.isArray(day.expenses) ? day.expenses : [];
+  const spent = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  return received - spent;
+}
+
+export function calculateAutomaticSavings(day) {
+  return Math.max(calculateDailyRemaining(day), 0);
+}
+
+export function calculateShortfall(day) {
+  return Math.max(-calculateDailyRemaining(day), 0);
 }
 
 /**
@@ -26,30 +48,32 @@ function signedAmount(t) {
  * transaction history (never from just the visible page).
  * @param {import("../types/index.js").SavingsTransaction[]} transactions
  */
-export function currentSavings(transactions) {
-  return transactions.reduce((sum, t) => sum + signedAmount(t), 0);
+export function calculateSavingsBalance(transactions) {
+  return (transactions || []).reduce((sum, t) => sum + signedAmount(t), 0);
 }
+
+export const currentSavings = calculateSavingsBalance;
 
 /** Everything ever added to savings — automatic entries + manual deposits. */
 export function totalSaved(transactions) {
-  return transactions.reduce((sum, t) => (t.type !== "withdrawal" ? sum + t.amount : sum), 0);
+  return (transactions || []).reduce((sum, t) => (isPositiveContribution(t) ? sum + t.amount : sum), 0);
 }
 
 /** Everything ever taken out of savings. */
 export function totalWithdrawn(transactions) {
-  return transactions.reduce((sum, t) => (t.type === "withdrawal" ? sum + t.amount : sum), 0);
+  return (transactions || []).reduce((sum, t) => (isWithdrawalContribution(t) ? sum + t.amount : sum), 0);
 }
 
 /** Net amount saved (deposits + automatic − withdrawals) restricted to a set of local dates. */
 export function savedInRange(transactions, dates) {
-  const set = new Set(dates);
-  return transactions.reduce((sum, t) => (set.has(t.date) ? sum + signedAmount(t) : sum), 0);
+  const set = new Set(dates || []);
+  return (transactions || []).reduce((sum, t) => (set.has(t.date) ? sum + signedAmount(t) : sum), 0);
 }
 
 /** Amount already withdrawn against a specific day's shortfall via "Cover from Savings". */
 export function coveredForDay(transactions, iso) {
-  return transactions.reduce(
-    (sum, t) => (t.type === "withdrawal" && t.sourceDay === iso ? sum + t.amount : sum),
+  return (transactions || []).reduce(
+    (sum, t) => (t.type === "shortfall_coverage" && t.sourceDay === iso ? sum + t.amount : sum),
     0
   );
 }
@@ -57,29 +81,14 @@ export function coveredForDay(transactions, iso) {
 /**
  * Recompute the single automatic-savings transaction for one day and
  * return the (possibly unchanged) transactions array.
- *
- * Idempotent by design: each day owns at most one "automatic" entry,
- * keyed by `sourceDay`. Calling this repeatedly for an unchanged day —
- * on every app open, refresh, page switch, or recalculation — never
- * creates a duplicate and never mutates the input array. If the day's
- * received/expenses changed since the last reconciliation, the existing
- * entry is updated in place instead of a new one being added. If the
- * day no longer has anything left over, any previous automatic entry
- * for it is removed rather than left stale.
- *
- * @param {import("../types/index.js").SavingsTransaction[]} transactions
- * @param {string} iso - local YYYY-MM-DD of the day
- * @param {import("../types/index.js").DayRecord} day
- * @param {() => string} makeId
- * @param {() => string} now - returns the current ISO timestamp
  */
-export function reconcileAutomaticForDay(transactions, iso, day, makeId, now) {
-  const amount = automaticSavingsAmount(day);
-  const index = transactions.findIndex((t) => t.type === "automatic" && t.sourceDay === iso);
+export function reconcileDailySavings(transactions, iso, day, makeId, now) {
+  const amount = calculateAutomaticSavings(day);
+  const index = (transactions || []).findIndex((t) => t.type === "automatic" && t.sourceDay === iso);
 
   if (amount <= 0) {
     if (index === -1) return transactions;
-    return transactions.filter((_, i) => i !== index);
+    return (transactions || []).filter((_, i) => i !== index);
   }
 
   if (index === -1) {
@@ -92,38 +101,39 @@ export function reconcileAutomaticForDay(transactions, iso, day, makeId, now) {
       description: AUTOMATIC_DESCRIPTION,
       createdAt: now(),
     };
-    return [...transactions, tx];
+    return [...(transactions || []), tx];
   }
 
-  const existing = transactions[index];
+  const existing = (transactions || [])[index];
   if (existing.amount === amount) return transactions;
-  const next = transactions.slice();
+  const next = (transactions || []).slice();
   next[index] = { ...existing, amount };
   return next;
 }
 
+export const reconcileAutomaticForDay = reconcileDailySavings;
+
 /**
- * Reconcile automatic savings for every persisted day in one pass —
- * used for the one-time/one-load migration of historical data, and safe
- * to call on every app start since it's built entirely out of the
- * idempotent per-day reconciliation above.
+ * Reconcile automatic savings for every persisted day in one pass.
  */
 export function reconcileAllDays(transactions, days, makeId, now) {
-  let next = transactions;
-  for (const iso of Object.keys(days)) {
-    next = reconcileAutomaticForDay(next, iso, days[iso], makeId, now);
+  let next = transactions || [];
+  for (const iso of Object.keys(days || {})) {
+    next = reconcileDailySavings(next, iso, days[iso], makeId, now);
   }
   return next;
 }
 
 /** Validate a manual withdrawal ("Use Savings") amount against the available balance. */
-export function validateWithdrawalAmount(amountInput, available) {
+export function validateSavingsWithdrawal(amountInput, available) {
   const v = typeof amountInput === "number" ? amountInput : parseFloat(amountInput);
   if (amountInput === "" || amountInput === null || !Number.isFinite(v)) return "Enter a valid amount";
   if (v <= 0) return "Enter an amount greater than zero";
   if (v > available) return `You only have ${fmt(available)} available in savings.`;
   return null;
 }
+
+export const validateWithdrawalAmount = validateSavingsWithdrawal;
 
 /** Validate a manual deposit amount (no upper bound). */
 export function validateDepositAmount(amountInput) {
@@ -132,3 +142,34 @@ export function validateDepositAmount(amountInput) {
   if (v <= 0) return "Enter an amount greater than zero";
   return null;
 }
+
+export function calculateSavingsSummary(transactions, dates) {
+  const set = new Set(dates || []);
+  const summary = (transactions || []).reduce(
+    (acc, tx) => {
+      if (!set.has(tx.date)) return acc;
+      if (tx.type === "automatic") acc.automaticSavings += tx.amount;
+      if (tx.type === "deposit") acc.manualDeposits += tx.amount;
+      if (tx.type === "withdrawal" || tx.type === "shortfall_coverage") acc.withdrawals += tx.amount;
+      return acc;
+    },
+    { automaticSavings: 0, manualDeposits: 0, withdrawals: 0, netChange: 0 }
+  );
+  return { ...summary, netChange: summary.automaticSavings + summary.manualDeposits - summary.withdrawals };
+}
+
+export function calculateSavingsSummaryWithNet(transactions, dates) {
+  return calculateSavingsSummary(transactions, dates);
+}
+
+export function calculateSavingsSummaryWithNetAndDates(transactions, dates) {
+  return calculateSavingsSummary(transactions, dates);
+}
+
+export function calculateSavingsSummaryForRange(transactions, dates) {
+  return calculateSavingsSummary(transactions, dates);
+}
+
+// Backward-compatible aliases for the earlier helper names.
+export const automaticSavingsAmount = calculateAutomaticSavings;
+export const calculateSavingsSummaryLegacy = calculateSavingsSummary;

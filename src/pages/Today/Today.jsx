@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { greeting } from "../../lib/dates.js";
-import { daySpent, daySaved } from "../../lib/calculations.js";
+import { daySpent } from "../../lib/calculations.js";
 import { fmt } from "../../lib/format.js";
-import { currentSavings, coveredForDay } from "../../lib/savings.js";
+import { calculateAutomaticSavings, calculateDailyRemaining, calculateShortfall, currentSavings, coveredForDay } from "../../lib/savings.js";
 import { SummaryCard } from "../../components/SummaryCard/SummaryCard.jsx";
 import { TodaySavingsCard } from "../../components/TodaySavingsCard/TodaySavingsCard.jsx";
 import { SavingsModal } from "../../components/SavingsModal/SavingsModal.jsx";
@@ -32,14 +32,15 @@ export function Today({
   const [useSavingsOpen, setUseSavingsOpen] = useState(false);
 
   const spent = useMemo(() => daySpent(todayDay), [todayDay]);
-  const saved = useMemo(() => daySaved(todayDay), [todayDay]);
+  const remaining = useMemo(() => calculateDailyRemaining(todayDay), [todayDay]);
+  const projectedSavings = useMemo(() => calculateAutomaticSavings(todayDay), [todayDay]);
   // Today's record is auto-created empty (received 0, no expenses) the
   // moment the date rolls over, so "no record yet" is no longer the right
   // signal for the start-of-day prompt — an untouched fresh day is.
   const isFreshDay = !todayDay || (todayDay.received === 0 && todayDay.expenses.length === 0);
 
   const savingsBalance = useMemo(() => currentSavings(savings), [savings]);
-  const shortfall = saved < 0 ? -saved : 0;
+  const shortfall = useMemo(() => calculateShortfall(todayDay), [todayDay]);
   const covered = useMemo(() => coveredForDay(savings, today), [savings, today]);
   const remainingShortfall = Math.max(shortfall - covered, 0);
 
@@ -108,11 +109,11 @@ export function Today({
         </div>
       ) : (
         <>
-          <SummaryCard received={todayDay.received} spent={spent} saved={saved} isToday />
+          <SummaryCard received={todayDay.received} spent={spent} saved={remaining} isToday />
 
           <TodaySavingsCard
             current={savingsBalance}
-            todayAmount={saved}
+            todayAmount={projectedSavings}
             remainingShortfall={remainingShortfall}
             onUse={() => setUseSavingsOpen(true)}
             onCover={handleCoverShortfall}

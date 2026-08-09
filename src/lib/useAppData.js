@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadData, saveData, clearAllData as clearStorage } from "./storage.js";
 import { todayISO } from "./dates.js";
 import { DEFAULT_CATEGORY } from "../types/index.js";
-import { currentSavings, reconcileAllDays, reconcileAutomaticForDay, SHORTFALL_DESCRIPTION } from "./savings.js";
+import { calculateSavingsBalance, reconcileAllDays, reconcileDailySavings, SHORTFALL_DESCRIPTION } from "./savings.js";
 
 function makeId() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -29,9 +29,7 @@ export function useAppData() {
   // One-time (per load) migration/backfill: reconcile automatic savings
   // for every persisted day. Safe to run on every mount — the underlying
   // reconciliation is idempotent, so this never creates duplicates for
-  // days that already have a correct automatic entry — but it does mean
-  // pre-existing historical days with money left over get their
-  // automatic savings entry created the first time this feature runs.
+  // days that already have a correct automatic entry.
   useEffect(() => {
     setData((prev) => {
       const savings = reconcileAllDays(prev.savings, prev.days, makeId, nowISO);
@@ -78,32 +76,33 @@ export function useAppData() {
   // Every mutation below that can change a day's `received − expenses`
   // also reconciles that day's automatic savings entry in the same
   // commit — one state update, never a duplicate, never a stale amount.
-  const commitDay = useCallback(
-    (iso, day) => {
-      const savings = reconcileAutomaticForDay(data.savings, iso, day, makeId, nowISO);
-      commit({ ...data, days: { ...data.days, [iso]: day }, savings });
-    },
-    [data, commit]
-  );
+  const commitDay = useCallback((iso, day) => {
+    setData((prev) => {
+      const savings = reconcileDailySavings(prev.savings, iso, day, makeId, nowISO);
+      const next = { ...prev, days: { ...prev.days, [iso]: day }, savings };
+      saveData(next);
+      return next;
+    });
+  }, []);
 
-  const startDay = useCallback(
-    (iso, received) => {
-      commitDay(iso, { received, expenses: [] });
-    },
-    [commitDay]
-  );
+  const startDay = useCallback((iso, received) => {
+    commitDay(iso, { received, expenses: [] });
+  }, [commitDay]);
 
-  const setReceived = useCallback(
-    (iso, received) => {
-      const day = data.days[iso] || { received: 0, expenses: [] };
-      commitDay(iso, { ...day, received });
-    },
-    [data, commitDay]
-  );
+  const setReceived = useCallback((iso, received) => {
+    setData((prev) => {
+      const day = prev.days[iso] || { received: 0, expenses: [] };
+      const nextDay = { ...day, received };
+      const savings = reconcileDailySavings(prev.savings, iso, nextDay, makeId, nowISO);
+      const next = { ...prev, days: { ...prev.days, [iso]: nextDay }, savings };
+      saveData(next);
+      return next;
+    });
+  }, []);
 
-  const addExpense = useCallback(
-    (iso, { amount, note, category, timestamp }) => {
-      const day = data.days[iso] || { received: 0, expenses: [] };
+  const addExpense = useCallback((iso, { amount, note, category, timestamp }) => {
+    setData((prev) => {
+      const day = prev.days[iso] || { received: 0, expenses: [] };
       const expense = {
         id: makeId(),
         amount,
@@ -111,33 +110,42 @@ export function useAppData() {
         category: category || DEFAULT_CATEGORY,
         timestamp: timestamp || new Date().toISOString(),
       };
-      commitDay(iso, { ...day, expenses: [expense, ...day.expenses] });
-    },
-    [data, commitDay]
-  );
+      const nextDay = { ...day, expenses: [expense, ...day.expenses] };
+      const savings = reconcileDailySavings(prev.savings, iso, nextDay, makeId, nowISO);
+      const next = { ...prev, days: { ...prev.days, [iso]: nextDay }, savings };
+      saveData(next);
+      return next;
+    });
+  }, []);
 
-  const updateExpense = useCallback(
-    (iso, id, patch) => {
-      const day = data.days[iso];
-      if (!day) return;
+  const updateExpense = useCallback((iso, id, patch) => {
+    setData((prev) => {
+      const day = prev.days[iso];
+      if (!day) return prev;
       const expenses = day.expenses.map((e) => (e.id === id ? { ...e, ...patch } : e));
-      commitDay(iso, { ...day, expenses });
-    },
-    [data, commitDay]
-  );
+      const nextDay = { ...day, expenses };
+      const savings = reconcileDailySavings(prev.savings, iso, nextDay, makeId, nowISO);
+      const next = { ...prev, days: { ...prev.days, [iso]: nextDay }, savings };
+      saveData(next);
+      return next;
+    });
+  }, []);
 
-  const deleteExpense = useCallback(
-    (iso, id) => {
-      const day = data.days[iso];
-      if (!day) return;
-      commitDay(iso, { ...day, expenses: day.expenses.filter((e) => e.id !== id) });
-    },
-    [data, commitDay]
-  );
+  const deleteExpense = useCallback((iso, id) => {
+    setData((prev) => {
+      const day = prev.days[iso];
+      if (!day) return prev;
+      const nextDay = { ...day, expenses: day.expenses.filter((e) => e.id !== id) };
+      const savings = reconcileDailySavings(prev.savings, iso, nextDay, makeId, nowISO);
+      const next = { ...prev, days: { ...prev.days, [iso]: nextDay }, savings };
+      saveData(next);
+      return next;
+    });
+  }, []);
 
   /** Manual "Add to Savings" deposit — never counted as income. */
-  const depositSavings = useCallback(
-    (amount, description) => {
+  const depositSavings = useCallback((amount, description) => {
+    setData((prev) => {
       const tx = {
         id: makeId(),
         type: "deposit",
@@ -146,11 +154,12 @@ export function useAppData() {
         description: (description || "").trim(),
         createdAt: nowISO(),
       };
-      commit({ ...data, savings: [...data.savings, tx] });
-      return true;
-    },
-    [data, commit]
-  );
+      const next = { ...prev, savings: [...prev.savings, tx] };
+      saveData(next);
+      return next;
+    });
+    return true;
+  }, []);
 
   /**
    * Manual "Use Savings" withdrawal. Returns false without committing
@@ -158,10 +167,11 @@ export function useAppData() {
    * the UI is expected to validate first, this is the last line of
    * defense against an overdraft.
    */
-  const withdrawSavings = useCallback(
-    (amount, description) => {
-      const available = currentSavings(data.savings);
-      if (!(amount > 0) || amount > available) return false;
+  const withdrawSavings = useCallback((amount, description) => {
+    let applied = false;
+    setData((prev) => {
+      const available = calculateSavingsBalance(prev.savings);
+      if (!(amount > 0) || amount > available) return prev;
       const tx = {
         id: makeId(),
         type: "withdrawal",
@@ -170,47 +180,78 @@ export function useAppData() {
         description: (description || "").trim(),
         createdAt: nowISO(),
       };
-      commit({ ...data, savings: [...data.savings, tx] });
-      return true;
-    },
-    [data, commit]
-  );
+      const next = { ...prev, savings: [...prev.savings, tx] };
+      saveData(next);
+      applied = true;
+      return next;
+    });
+    return applied;
+  }, []);
 
   /**
    * "Cover from Savings" for a specific over-budget day. Records a
-   * withdrawal tagged with `sourceDay` (for the History view and for
-   * `coveredForDay`) without ever touching the day's actual expenses —
-   * the expense total stays exactly what the user spent.
+   * dedicated shortfall-coverage transaction without ever touching the
+   * day's actual expenses — the expense total stays exactly what the user spent.
    */
-  const coverShortfall = useCallback(
-    (iso, amount) => {
-      const available = currentSavings(data.savings);
-      if (!(amount > 0) || amount > available) return false;
+  const coverShortfall = useCallback((iso, amount) => {
+    let applied = false;
+    setData((prev) => {
+      const available = calculateSavingsBalance(prev.savings);
+      if (!(amount > 0) || amount > available) return prev;
       const tx = {
         id: makeId(),
-        type: "withdrawal",
+        type: "shortfall_coverage",
         amount,
         date: iso,
         sourceDay: iso,
         description: SHORTFALL_DESCRIPTION,
         createdAt: nowISO(),
       };
-      commit({ ...data, savings: [...data.savings, tx] });
-      return true;
-    },
-    [data, commit]
-  );
+      const next = { ...prev, savings: [...prev.savings, tx] };
+      saveData(next);
+      applied = true;
+      return next;
+    });
+    return applied;
+  }, []);
 
-  const restoreBackup = useCallback(
-    (parsed) => {
-      commit(parsed);
-    },
-    [commit]
-  );
+  const undoSavingsWithdrawal = useCallback((txId) => {
+    let applied = false;
+    setData((prev) => {
+      const target = prev.savings.findLast((tx) => tx.id === txId);
+      if (!target || target.type !== "withdrawal") return prev;
+      const reversal = {
+        id: makeId(),
+        type: "reversal",
+        amount: target.amount,
+        date: todayISO(),
+        description: `Reversed ${target.description || "withdrawal"}`,
+        reversalOf: target.id,
+        createdAt: nowISO(),
+      };
+      const next = { ...prev, savings: [...prev.savings, reversal] };
+      saveData(next);
+      applied = true;
+      return next;
+    });
+    return applied;
+  }, []);
+
+  const setSavingsGoal = useCallback((goal) => {
+    setData((prev) => {
+      const next = { ...prev, savingsGoal: goal || null };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
+  const restoreBackup = useCallback((parsed) => {
+    commit(parsed);
+  }, [commit]);
 
   const clearAll = useCallback(() => {
     clearStorage();
-    const fresh = { version: 1, days: {}, savings: [] };
+    const fresh = { version: 1, days: {}, savings: [], savingsGoal: null };
     setData(fresh);
     setSaveError(false);
   }, []);
@@ -222,6 +263,7 @@ export function useAppData() {
     data,
     days: data.days,
     savings: data.savings,
+    savingsGoal: data.savingsGoal || null,
     today,
     todayDay,
     saveError,
@@ -233,6 +275,8 @@ export function useAppData() {
     depositSavings,
     withdrawSavings,
     coverShortfall,
+    undoSavingsWithdrawal,
+    setSavingsGoal,
     restoreBackup,
     clearAll,
   };
