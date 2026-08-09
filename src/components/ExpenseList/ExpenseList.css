@@ -1,0 +1,91 @@
+.expense-list-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: var(--space-2);
+}
+
+.expense-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin: 0 -10px 6px;
+  border-radius: var(--radius-md);
+  border-bottom: none;
+  transition: background 0.15s ease;
+}
+.expense-item:last-child {
+  margin-bottom: 0;
+}
+.expense-item:hover {
+  background: var(--background);
+}
+
+.expense-item-icon {
+  font-size: 17px;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expense-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.expense-item-note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expense-item-meta {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expense-item-amount {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--danger);
+  flex: 0 0 auto;
+}
+
+.expense-item-actions {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.expense-icon-btn {
+  background: none;
+  border: none;
+  font-size: 13px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  line-height: 1;
+}
+.expense-icon-btn:hover {
+  background: var(--surface);
+}
+.expense-icon-btn--danger:hover {
+  color: var(--danger);
+  background: var(--danger-light);
+}

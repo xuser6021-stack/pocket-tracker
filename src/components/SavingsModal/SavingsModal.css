@@ -1,0 +1,79 @@
+.savings-modal {
+  display: flex;
+  flex-direction: column;
+}
+
+.savings-modal-available {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--background);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: var(--space-4);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.savings-modal-available strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.savings-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.savings-modal-amount-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0 16px;
+}
+.savings-modal-amount-box input {
+  border: none;
+  background: none;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  width: 100%;
+  color: var(--text);
+}
+.savings-modal-amount-box input:focus {
+  outline: none;
+}
+.savings-modal-amount-box:focus-within {
+  border-color: var(--primary);
+}
+.savings-modal-amount-prefix {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.savings-modal-reason-input {
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  border-radius: var(--radius-pill);
+  padding: 12px 16px;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.savings-modal-reason-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.savings-modal-error {
+  color: var(--danger);
+  font-size: 12.5px;
+  margin-bottom: var(--space-2);
+}

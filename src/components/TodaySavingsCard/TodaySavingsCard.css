@@ -1,0 +1,70 @@
+.today-savings-card {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.today-savings-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.today-savings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--success-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.today-savings-balance {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--success-dark);
+}
+
+.today-savings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--background);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+
+.today-savings-today-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.today-savings-today-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--success-dark);
+}
+
+.today-savings-shortfall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  background: var(--danger-light);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+}
+
+.today-savings-insufficient {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}

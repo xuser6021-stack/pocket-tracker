@@ -1,0 +1,168 @@
+:root {
+  /* Brand accent — warm coral red, used for CTAs, active states, highlights */
+  --primary: #ef4136;
+  --primary-dark: #d5342a;
+  --primary-light: #fdeceb;
+
+  /* Positive / saved money — kept distinct from the brand red so
+     "saved" and "spent" never read as the same color */
+  --success: #1fa15c;
+  --success-dark: #147a45;
+  --success-light: #e8f8ee;
+
+  --danger: #e0342a;
+  --danger-light: #fdeceb;
+
+  --background: #faf9f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --text: #14151a;
+  --text-muted: #6c6f76;
+  --text-faint: #9a9da3;
+  --border: #eeeeef;
+
+  --shadow-sm: 0 1px 2px rgba(20, 20, 20, 0.04), 0 1px 1px rgba(20, 20, 20, 0.03);
+  --shadow-md: 0 10px 28px rgba(20, 20, 20, 0.08);
+  --shadow-lg: 0 20px 48px rgba(20, 20, 20, 0.16);
+
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --font-display: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --primary: #ff5c50;
+  --primary-dark: #ef4136;
+  --primary-light: #3a1f1c;
+
+  --success: #35c07f;
+  --success-dark: #1fa15c;
+  --success-light: #123320;
+
+  --danger: #ff6259;
+  --danger-light: #3a1f1c;
+
+  --background: #121213;
+  --surface: #1a1a1c;
+  --surface-raised: #202023;
+  --text: #f3f2f1;
+  --text-muted: #a5a6ab;
+  --text-faint: #6d6e73;
+  --border: #2a2a2d;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes pt-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pt-pop {
+  0% {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pt-scale-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.pt-fade-up {
+  animation: pt-fade-up 0.28s ease both;
+}
+
+.pt-pop {
+  animation: pt-pop 0.22s ease both;
+}

@@ -1,0 +1,68 @@
+.savings-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.savings-history-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.savings-history-item:last-child {
+  border-bottom: none;
+}
+
+.savings-history-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.savings-history-icon--in {
+  background: var(--success-light);
+  color: var(--success-dark);
+}
+.savings-history-icon--out {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+.savings-history-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.savings-history-desc {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.savings-history-date {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.savings-history-amount {
+  font-size: 14.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.savings-history-amount--in {
+  color: var(--success-dark);
+}
+.savings-history-amount--out {
+  color: var(--danger);
+}

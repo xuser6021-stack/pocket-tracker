@@ -1,0 +1,110 @@
+.expense-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.expense-form-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.expense-amount-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 112px;
+  background: var(--background);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0 16px;
+}
+
+.expense-amount-box input {
+  border: none;
+  background: none;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  width: 100%;
+  color: var(--text);
+}
+.expense-amount-box input:focus {
+  outline: none;
+}
+.expense-amount-box:focus-within {
+  border-color: var(--primary);
+}
+
+.expense-amount-prefix {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.expense-note-input {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid var(--border);
+  background: var(--background);
+  border-radius: var(--radius-pill);
+  padding: 12px 16px;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.expense-note-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.expense-category-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.expense-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  padding: 6px 13px 6px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.expense-chip:active {
+  transform: scale(0.97);
+}
+
+.expense-chip-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.expense-chip--active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.expense-chip--active .expense-chip-icon {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.expense-error {
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+.expense-form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
