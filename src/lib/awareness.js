@@ -83,18 +83,34 @@ export function detectMoneyLeaks(days, todayIso) {
 }
 
 /**
- * Evaluate No-Spend Challenge progress strictly from recorded days & excluded categories.
+ * Evaluate Savings Streak & Challenge progress strictly from recorded days.
+ * Supports graceDaysAllowed so missed days don't wipe out all progress.
  */
-export function evaluateNoSpendChallenge(days, challenge, todayIso) {
+export function evaluateNoSpendChallenge(days, challenge, todayIso, allowancePlan) {
   if (!challenge || !challenge.active || !challenge.startDate) {
-    return { active: false, completedDays: 0, streak: 0, retainedEstimate: 0, progressPct: 0, todaySuccess: false };
+    return {
+      active: false,
+      type: challenge?.type || "no_unnecessary",
+      completedDays: 0,
+      missedDays: 0,
+      streak: 0,
+      retainedEstimate: 0,
+      progressPct: 0,
+      todaySuccess: false,
+    };
   }
 
+  const type = challenge.type || "no_unnecessary";
   const excluded = new Set(challenge.excludedCategories || []);
   const start = new Date(`${challenge.startDate}T00:00:00`);
   const duration = Math.max(1, Number(challenge.durationDays) || 7);
+  const graceRaw = Number(challenge.graceDaysAllowed);
+  const graceAllowed = challenge.graceDaysAllowed !== undefined && Number.isFinite(graceRaw) ? Math.max(0, graceRaw) : 2;
+  const dailyLimit = Number(allowancePlan?.dailySpendingLimit) || 80;
 
   let completedDays = 0;
+  let missedDays = 0;
+  let graceUsed = 0;
   let streak = 0;
   let todaySuccess = false;
 
@@ -102,18 +118,34 @@ export function evaluateNoSpendChallenge(days, challenge, todayIso) {
     const iso = toISO(addDays(start, i));
     if (iso > todayIso) break;
     const day = days[iso];
-    // A day counts as a successful no-spend day if the day has been opened/logged or is today/past
-    // and has zero non-excluded expenses.
-    const nonExcludedSpent = (day?.expenses || [])
-      .filter((e) => !excluded.has(e.category))
-      .reduce((s, e) => s + e.amount, 0);
+    if (!day) continue;
 
-    if (nonExcludedSpent === 0 && day) {
+    let succeeded = false;
+    const expenses = day.expenses || [];
+    const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
+
+    if (type === "daily_savings") {
+      succeeded = totalSpent <= dailyLimit || day.received - totalSpent > 0;
+    } else if (type === "weekly_savings" || type === "monthly_savings") {
+      succeeded = day.received - totalSpent >= 0;
+    } else {
+      const nonExcludedSpent = expenses
+        .filter((e) => !excluded.has(e.category))
+        .reduce((s, e) => s + e.amount, 0);
+      succeeded = nonExcludedSpent === 0;
+    }
+
+    if (succeeded) {
       completedDays += 1;
       streak += 1;
       if (iso === todayIso) todaySuccess = true;
-    } else if (nonExcludedSpent > 0) {
-      streak = 0;
+    } else {
+      missedDays += 1;
+      if (graceUsed < graceAllowed) {
+        graceUsed += 1;
+      } else {
+        streak = 0;
+      }
     }
   }
 
@@ -122,9 +154,13 @@ export function evaluateNoSpendChallenge(days, challenge, todayIso) {
 
   return {
     active: true,
+    type,
     paused: Boolean(challenge.paused),
     durationDays: duration,
     completedDays,
+    missedDays,
+    graceUsed,
+    graceAllowed,
     streak,
     retainedEstimate,
     progressPct,

@@ -2,13 +2,16 @@ import { useMemo, useState } from "react";
 import { Plus, Sparkles, Pause, Play, CheckCircle2, Archive, History, Trash2 } from "lucide-react";
 import { HAPPINESS_GOAL_COLORS, HAPPINESS_GOAL_ICONS, WALLETS } from "../../types/index.js";
 import { fmt, fmtPct } from "../../lib/format.js";
-import { goalProgress, summarizeHappinessGoals } from "../../lib/happiness.js";
+import { todayISO } from "../../lib/dates.js";
+import { estimateGoalCompletion, goalProgress, summarizeHappinessGoals } from "../../lib/happiness.js";
 import { Button } from "../../components/ui/Button.jsx";
 import { EmptyState } from "../../components/ui/EmptyState.jsx";
 import "./Happiness.css";
 
 export function Happiness({
   goals,
+  days,
+  savings,
   walletStates,
   onCreateGoal,
   onUpdateGoal,
@@ -174,14 +177,34 @@ export function Happiness({
       {visibleGoals.length === 0 ? (
         <EmptyState
           icon="🌟"
-          title="No happiness goals yet"
-          subtitle="Create a goal for a trip with friends, a gadget, or a hobby you care about."
-          action={<Button onClick={openCreate}><Plus size={15} /> Create Your First Goal</Button>}
+          title="No savings goals yet"
+          subtitle="Start with a ₹10,000 independence fund or create a custom goal for a trip, gadget, or hobby."
+          action={
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+              <Button
+                onClick={() => {
+                  onCreateGoal({
+                    name: "First ₹10,000 Savings Goal",
+                    icon: "🛡️",
+                    color: "#22c55e",
+                    targetAmount: 10000,
+                    priority: "high",
+                    description: "First milestone toward student financial independence",
+                  });
+                  flash("Created ₹10,000 Savings Goal!");
+                }}
+              >
+                Start ₹10,000 Goal
+              </Button>
+              <Button variant="secondary" onClick={openCreate}><Plus size={15} /> Custom Goal</Button>
+            </div>
+          }
         />
       ) : (
         <div className="goals-list">
           {visibleGoals.map((g) => {
             const prog = goalProgress(g);
+            const est = g.status === "active" ? estimateGoalCompletion(g, days, savings, todayISO()) : null;
             const isCelebrating = celebrateId === g.id;
             const showHist = historyGoalId === g.id;
             return (
@@ -201,6 +224,7 @@ export function Happiness({
                       <small className="goal-meta">
                         Priority: {g.priority}
                         {g.targetDate ? ` · Target: ${g.targetDate}` : ""}
+                        {est && est.daysNeeded > 0 ? ` · Est. completion: ${est.estimatedDate} (~${est.daysNeeded}d at current pace)` : ""}
                       </small>
                     </div>
                   </div>

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, Fuel, ShieldAlert, Flame } from "lucide-react";
-import { CATEGORIES, CATEGORY_MAP, DEFAULT_CATEGORY } from "../../types/index.js";
+import { ArrowLeftRight, Fuel, ShieldAlert, Flame, Sparkles } from "lucide-react";
+import { CATEGORIES, CHALLENGE_TYPES } from "../../types/index.js";
 import { fmt, fmtPct } from "../../lib/format.js";
 import { buildTransportDashboard, compareJourney } from "../../lib/transport.js";
 import { evaluateBudgets } from "../../lib/budgets.js";
 import { evaluateNoSpendChallenge } from "../../lib/awareness.js";
+import { buildSavingsAssistant } from "../../lib/studentPlanner.js";
 import { todayISO } from "../../lib/dates.js";
 import { Button } from "../../components/ui/Button.jsx";
 import { EmptyState } from "../../components/ui/EmptyState.jsx";
@@ -12,24 +13,28 @@ import "./Pockets.css";
 
 const SUBTABS = [
   { id: "wallets", label: "4 Pockets" },
-  { id: "transport", label: "Petrol vs Bus" },
+  { id: "assistant", label: "Coach & Plan" },
+  { id: "transport", label: "Bus vs Bike" },
   { id: "budgets", label: "Budgets" },
-  { id: "challenge", label: "No-Spend" },
+  { id: "challenge", label: "Streaks" },
 ];
 
 export function Pockets({
   initialSubtab = "wallets",
   days,
+  savings,
   walletStates,
   budgets,
   transportSettings,
   noSpendChallenge,
+  allowancePlan,
   onOpenTransfer,
   onOpenDepositSavings,
   onOpenWithdrawSavings,
   onUpdateBudgets,
   onUpdateTransportSettings,
   onUpdateNoSpendChallenge,
+  onUpdateAllowancePlan,
   flash,
 }) {
   const [subtab, setSubtab] = useState(initialSubtab);
@@ -56,7 +61,18 @@ export function Pockets({
   const [editingTransport, setEditingTransport] = useState(false);
   const [trDraft, setTrDraft] = useState(() => ({ ...transportSettings }));
 
+  // Allowance plan draft
+  const [planDraft, setPlanDraft] = useState(() => ({
+    dailyCollegeAllowance: allowancePlan?.dailyCollegeAllowance ?? 150,
+    dailySpendingLimit: allowancePlan?.dailySpendingLimit ?? 80,
+    monthlyAdditionalIncome: allowancePlan?.monthlyAdditionalIncome ?? 1000,
+  }));
+
   const today = todayISO();
+  const assistant = useMemo(
+    () => buildSavingsAssistant(days, savings, allowancePlan, today),
+    [days, savings, allowancePlan, today]
+  );
   const transportDash = useMemo(
     () => buildTransportDashboard(days, transportSettings),
     [days, transportSettings]
@@ -73,8 +89,8 @@ export function Pockets({
   );
   const budgetEval = useMemo(() => evaluateBudgets(days, budgets), [days, budgets]);
   const challengeEval = useMemo(
-    () => evaluateNoSpendChallenge(days, noSpendChallenge, today),
-    [days, noSpendChallenge, today]
+    () => evaluateNoSpendChallenge(days, noSpendChallenge, today, allowancePlan),
+    [days, noSpendChallenge, today, allowancePlan]
   );
 
   const saveBudgets = () => {
@@ -102,11 +118,24 @@ export function Pockets({
     onUpdateTransportSettings({
       petrolPricePerLitre: Math.max(1, Number(trDraft.petrolPricePerLitre) || 105),
       vehicleMileageKmPerLitre: Math.max(1, Number(trDraft.vehicleMileageKmPerLitre) || 45),
-      defaultBusFare: Math.max(0, Number(trDraft.defaultBusFare) || 30),
+      defaultBusFare: Math.max(0, Number(trDraft.defaultBusFare) || 70),
+      typicalBikeCost: Math.max(1, Number(trDraft.typicalBikeCost) || 120),
       monthlyBudget: Math.max(0, Number(trDraft.monthlyBudget) || 0),
     });
     setEditingTransport(false);
     flash("Transport settings saved");
+  };
+
+  const saveAllowancePlan = () => {
+    const dailyAllowance = Math.max(0, Number(planDraft.dailyCollegeAllowance) || 0);
+    const dailyLimit = Math.max(0, Number(planDraft.dailySpendingLimit) || 0);
+    const monthlyExtra = Math.max(0, Number(planDraft.monthlyAdditionalIncome) || 0);
+    onUpdateAllowancePlan({
+      dailyCollegeAllowance: dailyAllowance,
+      dailySpendingLimit: dailyLimit,
+      monthlyAdditionalIncome: monthlyExtra,
+    });
+    flash("Allowance plan saved");
   };
 
   return (
@@ -229,6 +258,102 @@ export function Pockets({
         </div>
       )}
 
+      {subtab === "assistant" && (
+        <div className="pockets-stack pt-fade-up">
+          <section className="pt-card pockets-section">
+            <div className="pockets-section-head">
+              <h3><Sparkles size={16} /> Student Allowance Planner</h3>
+            </div>
+            <div className="config-grid">
+              <label>
+                <span>Daily college allowance (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={planDraft.dailyCollegeAllowance}
+                  onChange={(e) => setPlanDraft({ ...planDraft, dailyCollegeAllowance: e.target.value })}
+                />
+              </label>
+              <label>
+                <span>Daily spending limit (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={planDraft.dailySpendingLimit}
+                  onChange={(e) => setPlanDraft({ ...planDraft, dailySpendingLimit: e.target.value })}
+                />
+              </label>
+              <label>
+                <span>Monthly extra income (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={planDraft.monthlyAdditionalIncome}
+                  onChange={(e) => setPlanDraft({ ...planDraft, monthlyAdditionalIncome: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="comparator-result">
+              <div>
+                <span>Daily Allowance</span>
+                <strong>{fmt(Number(planDraft.dailyCollegeAllowance) || 0)}</strong>
+              </div>
+              <div>
+                <span>Spending Limit</span>
+                <strong>{fmt(Number(planDraft.dailySpendingLimit) || 0)}</strong>
+              </div>
+              <div>
+                <span>Suggested Save</span>
+                <strong className="text-good">
+                  {fmt(Math.max(0, (Number(planDraft.dailyCollegeAllowance) || 0) - (Number(planDraft.dailySpendingLimit) || 0)))}
+                </strong>
+              </div>
+            </div>
+            <Button size="sm" onClick={saveAllowancePlan}>Save Allowance Plan</Button>
+          </section>
+
+          <section className="pt-card pockets-section">
+            <div className="pockets-section-head">
+              <h3>Smart Savings Assistant</h3>
+            </div>
+            <p className="comparator-tip">
+              Recommended safe daily saving: <strong className="text-good">{fmt(assistant.recommendedDaily)}/day</strong> (protects essential transport, food &amp; study spending).
+            </p>
+            <div className="comparator-result">
+              <div>
+                <span>Daily Potential</span>
+                <strong>{fmt(assistant.potential.daily)}</strong>
+              </div>
+              <div>
+                <span>Weekly (5 days)</span>
+                <strong>{fmt(assistant.potential.weekly)}</strong>
+              </div>
+              <div>
+                <span>Monthly Est.</span>
+                <strong className="text-good">{fmt(assistant.potential.monthly)}</strong>
+              </div>
+            </div>
+            <div className="transport-compare-rows">
+              <div className="transport-compare-row">
+                <span>Yearly Potential (Estimate)</span>
+                <strong className="text-good">{fmt(assistant.potential.yearly)}</strong>
+              </div>
+              <div className="transport-compare-row">
+                <span>Last 30 Days: Actual vs Planned</span>
+                <span>Actual <strong>{fmt(assistant.actualSaved30)}</strong> · Planned {fmt(assistant.plannedMonthly30)}</span>
+              </div>
+            </div>
+            {assistant.suggestions.length > 0 && (
+              <div className="wallet-history">
+                {assistant.suggestions.map((s, idx) => (
+                  <p key={idx} className="comparator-tip">• {s}</p>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
       {subtab === "transport" && (
         <div className="pockets-stack pt-fade-up">
           {(transportDash.overBudget || transportDash.nearBudget) && (
@@ -279,6 +404,10 @@ export function Pockets({
                 <label>
                   <span>Default bus fare (₹)</span>
                   <input type="number" value={trDraft.defaultBusFare} onChange={(e) => setTrDraft({ ...trDraft, defaultBusFare: e.target.value })} />
+                </label>
+                <label>
+                  <span>Typical bike petrol trip (₹)</span>
+                  <input type="number" value={trDraft.typicalBikeCost ?? 120} onChange={(e) => setTrDraft({ ...trDraft, typicalBikeCost: e.target.value })} />
                 </label>
                 <label>
                   <span>Monthly transport budget (₹)</span>
@@ -337,7 +466,16 @@ export function Pockets({
                 <span>This Month</span>
                 <span>Petrol {fmt(transportDash.month.petrolTotal)} · Bus {fmt(transportDash.month.busTotal)} · Total <strong>{fmt(transportDash.month.totalSpent)}</strong></span>
               </div>
+              {transportDash.actualBusSavingsMonth > 0 && (
+                <div className="transport-compare-row">
+                  <span>Actual Bus Savings (vs {fmt(transportSettings?.typicalBikeCost ?? 120)} bike)</span>
+                  <strong className="text-good">{fmt(transportDash.actualBusSavingsMonth)}</strong>
+                </div>
+              )}
             </div>
+            <p className="comparator-tip">
+              Note: Choose the option that fits your schedule and safety — bus saves money on regular days, while bike/petrol may be practical when time is tight.
+            </p>
           </section>
 
           <section className="pt-card pockets-section">
@@ -460,11 +598,14 @@ export function Pockets({
                 <div className="challenge-stats">
                   <div><span>Completed</span><strong>{challengeEval.completedDays} / {challengeEval.durationDays} days</strong></div>
                   <div><span>Current Streak</span><strong>{challengeEval.streak} days 🔥</strong></div>
-                  <div><span>Est. Retained</span><strong className="text-good">{fmt(challengeEval.retainedEstimate)}</strong></div>
+                  <div><span>Grace Left</span><strong>{Math.max(0, challengeEval.graceAllowed - challengeEval.graceUsed)} missed OK</strong></div>
                 </div>
                 <div className="wallet-progress-track">
                   <div className="wallet-progress-fill" style={{ width: `${challengeEval.progressPct}%`, background: "var(--primary)" }} />
                 </div>
+                <p className="comparator-tip" style={{ marginTop: "8px" }}>
+                  Est. retained: <strong className="text-good">{fmt(challengeEval.retainedEstimate)}</strong> · Missing a day within your grace allowance never resets your progress.
+                </p>
                 <div className="challenge-actions">
                   <Button
                     size="sm"
@@ -481,9 +622,25 @@ export function Pockets({
             ) : (
               <div className="challenge-setup">
                 <div className="challenge-row">
+                  <span>Challenge Type</span>
+                  <div className="challenge-pills">
+                    {CHALLENGE_TYPES.map((ct) => (
+                      <button
+                        key={ct.id}
+                        type="button"
+                        className={`expense-mini-pill ${(noSpendChallenge.type || "no_unnecessary") === ct.id ? "is-active" : ""}`}
+                        onClick={() => onUpdateNoSpendChallenge({ type: ct.id })}
+                      >
+                        {ct.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="challenge-row">
                   <span>Duration</span>
                   <div className="challenge-pills">
-                    {[3, 7, 14, 30].map((d) => (
+                    {[7, 14, 21, 30].map((d) => (
                       <button
                         key={d}
                         type="button"
@@ -491,6 +648,22 @@ export function Pockets({
                         onClick={() => onUpdateNoSpendChallenge({ durationDays: d })}
                       >
                         {d} days
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="challenge-row">
+                  <span>Missed days allowed (grace)</span>
+                  <div className="challenge-pills">
+                    {[0, 1, 2, 3].map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`expense-mini-pill ${(noSpendChallenge.graceDaysAllowed ?? 2) === g ? "is-active" : ""}`}
+                        onClick={() => onUpdateNoSpendChallenge({ graceDaysAllowed: g })}
+                      >
+                        {g} days
                       </button>
                     ))}
                   </div>

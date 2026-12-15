@@ -187,7 +187,29 @@ export const TRANSPORT_MODES = [
 export const HAPPINESS_GOAL_ICONS = ["✈️", "🎸", "🎧", "📷", "💻", "🏔️", "🎁", "🏍️", "👟", "🎮", "📚", "🌟"];
 export const HAPPINESS_GOAL_COLORS = ["#22c55e", "#10b981", "#f59e0b", "#38bdf8", "#a78bfa", "#f472b6"];
 
-export const DATA_VERSION = 2;
+export const DAY_MODES = [
+  { id: "college", label: "College Day", icon: "🎒" },
+  { id: "weekend", label: "Weekend", icon: "🛋️" },
+  { id: "holiday", label: "Holiday", icon: "🌴" },
+];
+
+export const CHALLENGE_TYPES = [
+  { id: "no_unnecessary", label: "No Unnecessary Spend", desc: "Skip non-essential purchases while keeping essentials." },
+  { id: "daily_savings", label: "Daily Savings Streak", desc: "Save or stay under your daily spending limit." },
+  { id: "weekly_savings", label: "Weekly Savings Challenge", desc: "Hit positive net savings each week." },
+  { id: "monthly_savings", label: "Monthly Savings Challenge", desc: "Build consistent monthly savings." },
+];
+
+export const DATA_VERSION = 3;
+
+export function defaultAllowancePlan() {
+  return {
+    dailyCollegeAllowance: 150,
+    dailySpendingLimit: 80,
+    monthlyAdditionalIncome: 1000,
+    dayModes: {},
+  };
+}
 
 export function defaultBudgets() {
   return {
@@ -203,17 +225,20 @@ export function defaultTransportSettings() {
   return {
     petrolPricePerLitre: 105,
     vehicleMileageKmPerLitre: 45,
-    defaultBusFare: 30,
+    defaultBusFare: 70,
+    typicalBikeCost: 120,
     monthlyBudget: 0,
   };
 }
 
 export function defaultNoSpendChallenge() {
   return {
+    type: "no_unnecessary",
     active: false,
     paused: false,
     startDate: null,
     durationDays: 7,
+    graceDaysAllowed: 2,
     excludedCategories: ["transport", "food", "study"],
     completedDays: [],
     estimatedDailySpend: 100,
@@ -232,6 +257,9 @@ export function emptyAppData() {
     budgets: defaultBudgets(),
     transportSettings: defaultTransportSettings(),
     noSpendChallenge: defaultNoSpendChallenge(),
+    allowancePlan: defaultAllowancePlan(),
+    checkins: {},
     yearlyTargets: { "2027": 12000 },
+    onboardingDismissed: false,
   };
 }

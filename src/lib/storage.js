@@ -42,7 +42,10 @@ export function saveData(data) {
       budgets: data.budgets,
       transportSettings: data.transportSettings,
       noSpendChallenge: data.noSpendChallenge,
+      allowancePlan: data.allowancePlan,
+      checkins: data.checkins || {},
       yearlyTargets: data.yearlyTargets || { "2027": 12000 },
+      onboardingDismissed: Boolean(data.onboardingDismissed),
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     return true;
@@ -83,7 +86,10 @@ export function serializeBackup(data) {
       budgets: data.budgets,
       transportSettings: data.transportSettings,
       noSpendChallenge: data.noSpendChallenge,
+      allowancePlan: data.allowancePlan,
+      checkins: data.checkins || {},
       yearlyTargets: data.yearlyTargets || { "2027": 12000 },
+      onboardingDismissed: Boolean(data.onboardingDismissed),
     },
     null,
     2

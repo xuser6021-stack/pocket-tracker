@@ -21,7 +21,7 @@ test("v1 backup migrates non-destructively to v2 with happinessGoals", () => {
   };
 
   const migrated = migrateAppData(v1);
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.equal(migrated.days["2026-08-09"].received, 200);
   assert.equal(migrated.days["2026-08-09"].expenses.length, 1);
   assert.equal(migrated.happinessGoals.length, 1);

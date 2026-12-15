@@ -260,3 +260,133 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+
+.onboarding-card {
+  padding: 14px 16px;
+  border-color: var(--primary);
+  background: var(--primary-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.onboarding-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.onboarding-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.onboarding-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.planner-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.planner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.planner-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.planner-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 420px) {
+  .planner-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.planner-metrics div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.planner-metrics span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.planner-metrics strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.planner-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-size: 12px;
+}
+
+.smart-warning-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.smart-warning-row:last-of-type {
+  border-bottom: none;
+}
+
+.checkin-strip {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.checkin-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkin-strip-left strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.checkin-strip-left span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}

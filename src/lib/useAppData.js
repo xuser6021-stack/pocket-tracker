@@ -541,6 +541,69 @@ export function useAppData() {
     });
   }, []);
 
+  const updateAllowancePlan = useCallback((patch) => {
+    setData((prev) => {
+      const next = { ...prev, allowancePlan: { ...(prev.allowancePlan || {}), ...patch } };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
+  const setDayMode = useCallback((iso, mode) => {
+    setData((prev) => {
+      const plan = prev.allowancePlan || {};
+      const next = {
+        ...prev,
+        allowancePlan: {
+          ...plan,
+          dayModes: { ...(plan.dayModes || {}), [iso]: mode },
+        },
+      };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
+  const saveCheckin = useCallback((iso, entry) => {
+    setData((prev) => {
+      const next = {
+        ...prev,
+        checkins: {
+          ...(prev.checkins || {}),
+          [iso]: {
+            ...entry,
+            skipped: false,
+            updatedAt: nowISO(),
+          },
+        },
+      };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
+  const skipCheckin = useCallback((iso) => {
+    setData((prev) => {
+      const next = {
+        ...prev,
+        checkins: {
+          ...(prev.checkins || {}),
+          [iso]: { skipped: true, updatedAt: nowISO() },
+        },
+      };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
+  const dismissOnboarding = useCallback(() => {
+    setData((prev) => {
+      const next = { ...prev, onboardingDismissed: true };
+      saveData(next);
+      return next;
+    });
+  }, []);
+
   const restoreBackup = useCallback(
     (parsed) => {
       commit(parsed);
@@ -569,7 +632,10 @@ export function useAppData() {
     budgets: data.budgets,
     transportSettings: data.transportSettings,
     noSpendChallenge: data.noSpendChallenge,
+    allowancePlan: data.allowancePlan,
+    checkins: data.checkins || {},
     yearlyTargets: data.yearlyTargets || { "2027": 12000 },
+    onboardingDismissed: Boolean(data.onboardingDismissed),
     today,
     todayDay,
     saveError,
@@ -594,6 +660,11 @@ export function useAppData() {
     updateTransportSettings,
     updateNoSpendChallenge,
     setYearlyTarget,
+    updateAllowancePlan,
+    setDayMode,
+    saveCheckin,
+    skipCheckin,
+    dismissOnboarding,
     restoreBackup,
     clearAll,
   };

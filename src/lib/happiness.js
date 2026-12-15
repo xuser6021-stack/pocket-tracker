@@ -1,3 +1,6 @@
+import { addDays, fromISO, toISO } from "./dates.js";
+import { calculateSavingsSummary } from "./savings.js";
+
 export const GOAL_MILESTONES = [25, 50, 75, 100];
 
 export function goalSavedAmount(goal) {
@@ -44,5 +47,38 @@ export function summarizeHappinessGoals(goals) {
     archived,
     totalSavedInGoals,
     completedCount: completed.length + archived.length,
+  };
+}
+
+/**
+ * Estimate goal completion date strictly from actual savings history (last 30 days).
+ * Returns null if there is not enough actual savings history yet.
+ */
+export function estimateGoalCompletion(goal, days, savings, todayIso) {
+  const prog = goalProgress(goal);
+  if (prog.isTargetMet) return { daysNeeded: 0, estimatedDate: todayIso };
+
+  const refDate = fromISO(todayIso);
+  const last30 = Array.from({ length: 30 }, (_, i) => toISO(addDays(refDate, -i)));
+  const activeCount = last30.filter((d) => days?.[d]).length;
+  if (activeCount === 0) return null;
+
+  const savNet = calculateSavingsSummary(savings, last30).netChange;
+  const allocNet = last30.reduce((sum, iso) => {
+    const day = days?.[iso];
+    if (!day || !Array.isArray(day.incomes)) return sum;
+    return sum + day.incomes.reduce((s, inc) => s + (Number(inc.allocations?.savings) || 0) + (Number(inc.allocations?.happiness) || 0), 0);
+  }, 0);
+
+  const totalSaved30 = savNet + allocNet;
+  if (totalSaved30 <= 0) return null;
+
+  const dailyRate = totalSaved30 / 30;
+  const daysNeeded = Math.ceil(prog.remaining / dailyRate);
+  if (!Number.isFinite(daysNeeded) || daysNeeded > 3650) return null;
+
+  return {
+    daysNeeded,
+    estimatedDate: toISO(addDays(refDate, daysNeeded)),
   };
 }

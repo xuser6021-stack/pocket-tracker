@@ -76,11 +76,17 @@ export function buildTransportDashboard(days, settings, refDate = new Date()) {
   const budget = Number(settings?.monthlyBudget) || 0;
   const budgetPct = budget > 0 ? (month.totalSpent / budget) * 100 : 0;
 
+  // Actual transport savings from recorded bus trips vs typical bike petrol cost
+  const typicalBike = Number(settings?.typicalBikeCost) || 120;
+  const estimatedBikeEquivalent = month.busCount * typicalBike;
+  const actualBusSavingsMonth = Math.max(0, estimatedBikeEquivalent - month.busTotal);
+
   return {
     week,
     month,
     budget,
     budgetPct,
+    actualBusSavingsMonth,
     overBudget: budget > 0 && month.totalSpent > budget,
     nearBudget: budget > 0 && budgetPct >= 80 && month.totalSpent <= budget,
   };

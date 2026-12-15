@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
+import { CATEGORY_MAP, DEFAULT_CATEGORY } from "../../types/index.js";
 import { MONTH_NAMES, monthDates, todayISO } from "../../lib/dates.js";
-import { aggregate } from "../../lib/calculations.js";
+import { aggregate, categoryTotals } from "../../lib/calculations.js";
 import { calculateSavingsSummary } from "../../lib/savings.js";
 import { summarizeHappinessGoals } from "../../lib/happiness.js";
 import { fmt, fmtPct } from "../../lib/format.js";
@@ -13,13 +14,15 @@ const MILESTONES = [1000, 2500, 5000, 10000, 20000];
 export function YearJourney({ days, savings, happinessGoals, yearlyTargets, onSetYearlyTarget, flash }) {
   const [year, setYear] = useState(() => {
     const y = new Date().getFullYear();
-    return y >= 2027 ? y : 2027;
+    return y >= 2026 ? y : 2027;
   });
   const [editingTarget, setEditingTarget] = useState(false);
   const [targetInput, setTargetInput] = useState("");
   const today = todayISO();
+  const now = new Date();
 
   const target = Number(yearlyTargets?.[String(year)]) || 12000;
+  const monthlySavingsTarget = target / 12;
   const goalSummary = useMemo(() => summarizeHappinessGoals(happinessGoals), [happinessGoals]);
 
   const monthlyData = useMemo(() => {
@@ -56,6 +59,38 @@ export function YearJourney({ days, savings, happinessGoals, yearlyTargets, onSe
     );
   }, [monthlyData]);
 
+  const currentMonthDates = useMemo(
+    () => monthDates(now.getFullYear(), now.getMonth()).filter((d) => d <= today),
+    [today]
+  );
+  const currentMonthSpent = useMemo(() => aggregate(days, currentMonthDates).spent, [days, currentMonthDates]);
+
+  const bestSavingMonth = useMemo(() => {
+    const positive = monthlyData.filter((m) => m.netSaved > 0);
+    if (positive.length === 0) return null;
+    return positive.reduce((best, m) => (m.netSaved > best.netSaved ? m : best), positive[0]);
+  }, [monthlyData]);
+
+  const yearAllDates = useMemo(() => {
+    const list = [];
+    for (let m = 0; m < 12; m++) {
+      list.push(...monthDates(year, m).filter((d) => d <= today));
+    }
+    return list;
+  }, [year, today]);
+
+  const biggestCategory = useMemo(() => {
+    const cats = categoryTotals(days, yearAllDates);
+    if (cats.length === 0) return null;
+    const top = cats[0];
+    const meta = CATEGORY_MAP[top.category] || CATEGORY_MAP[DEFAULT_CATEGORY];
+    return { label: `${meta.icon} ${meta.label}`, amount: top.amount };
+  }, [days, yearAllDates]);
+
+  // Forecast yearly savings based strictly on active months with recorded savings
+  const monthsWithData = monthlyData.filter((m) => m.income > 0 || m.spent > 0 || m.netSaved !== 0).length;
+  const estimatedYearlySavings = monthsWithData > 0 ? Math.round((yearTotals.saved / monthsWithData) * 12) : 0;
+
   const progressPct = target > 0 ? Math.min(100, Math.max(0, (yearTotals.saved / target) * 100)) : 0;
   const savingsRate = yearTotals.income > 0 ? ((yearTotals.income - yearTotals.spent) / yearTotals.income) * 100 : 0;
 
@@ -74,14 +109,14 @@ export function YearJourney({ days, savings, happinessGoals, yearlyTargets, onSe
     <div className="year-page pt-fade-up">
       <div className="range-nav">
         <button className="range-nav-btn" onClick={() => setYear((y) => y - 1)} aria-label="Previous year">‹</button>
-        <span className="range-nav-label">Pocket {year} Journey</span>
+        <span className="range-nav-label">Financial Independence · {year}</span>
         <button className="range-nav-btn" onClick={() => setYear((y) => y + 1)} aria-label="Next year">›</button>
       </div>
 
       <section className="pt-card year-hero">
         <div className="year-hero-top">
           <div>
-            <span>{year} Actual Savings</span>
+            <span>{year} Actual Savings (Recorded)</span>
             <strong>{fmt(yearTotals.saved)}</strong>
           </div>
           <button
@@ -120,20 +155,36 @@ export function YearJourney({ days, savings, happinessGoals, yearlyTargets, onSe
 
       <div className="year-stat-grid">
         <div className="pt-card year-stat">
-          <span>{year} Income</span>
+          <span>Total Income ({year})</span>
           <strong>{fmt(yearTotals.income)}</strong>
         </div>
         <div className="pt-card year-stat">
-          <span>{year} Spent</span>
+          <span>Total Expenses ({year})</span>
           <strong className="text-danger">{fmt(yearTotals.spent)}</strong>
         </div>
         <div className="pt-card year-stat">
-          <span>Happiness Goals</span>
+          <span>This Month Spending</span>
+          <strong className="text-danger">{fmt(currentMonthSpent)}</strong>
+        </div>
+        <div className="pt-card year-stat">
+          <span>Monthly Savings Target</span>
+          <strong>{fmt(monthlySavingsTarget)}</strong>
+        </div>
+        <div className="pt-card year-stat">
+          <span>Goals Saved ({goalSummary.completedCount} done)</span>
           <strong className="text-good">{fmt(goalSummary.totalSavedInGoals)}</strong>
         </div>
         <div className="pt-card year-stat">
-          <span>Completed Goals</span>
-          <strong>{goalSummary.completedCount}</strong>
+          <span>Est. Yearly Savings (Forecast)</span>
+          <strong className="text-good">{monthsWithData > 0 ? fmt(estimatedYearlySavings) : "Need data"}</strong>
+        </div>
+        <div className="pt-card year-stat">
+          <span>Best Saving Month</span>
+          <strong>{bestSavingMonth ? `${bestSavingMonth.month} (${fmt(bestSavingMonth.netSaved)})` : "—"}</strong>
+        </div>
+        <div className="pt-card year-stat">
+          <span>Biggest Spend Category</span>
+          <strong>{biggestCategory ? `${biggestCategory.label} (${fmt(biggestCategory.amount)})` : "—"}</strong>
         </div>
       </div>
 

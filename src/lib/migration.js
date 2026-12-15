@@ -2,6 +2,7 @@ import {
   CATEGORY_MAP,
   DATA_VERSION,
   DEFAULT_CATEGORY,
+  defaultAllowancePlan,
   defaultBudgets,
   defaultNoSpendChallenge,
   defaultTransportSettings,
@@ -118,6 +119,7 @@ function mergeTransportSettings(raw) {
     petrolPricePerLitre: Number(raw.petrolPricePerLitre) > 0 ? Number(raw.petrolPricePerLitre) : base.petrolPricePerLitre,
     vehicleMileageKmPerLitre: Number(raw.vehicleMileageKmPerLitre) > 0 ? Number(raw.vehicleMileageKmPerLitre) : base.vehicleMileageKmPerLitre,
     defaultBusFare: Number(raw.defaultBusFare) >= 0 ? Number(raw.defaultBusFare) : base.defaultBusFare,
+    typicalBikeCost: Number(raw.typicalBikeCost) > 0 ? Number(raw.typicalBikeCost) : base.typicalBikeCost,
     monthlyBudget: Number(raw.monthlyBudget) >= 0 ? Number(raw.monthlyBudget) : 0,
   };
 }
@@ -126,19 +128,36 @@ function mergeNoSpendChallenge(raw) {
   const base = defaultNoSpendChallenge();
   if (!raw || typeof raw !== "object") return base;
   return {
+    type: typeof raw.type === "string" ? raw.type : base.type,
     active: Boolean(raw.active),
     paused: Boolean(raw.paused),
     startDate: typeof raw.startDate === "string" ? raw.startDate : null,
     durationDays: Math.max(1, Number(raw.durationDays) || 7),
+    graceDaysAllowed: Number.isFinite(Number(raw.graceDaysAllowed)) ? Math.max(0, Number(raw.graceDaysAllowed)) : base.graceDaysAllowed,
     excludedCategories: Array.isArray(raw.excludedCategories) ? raw.excludedCategories : base.excludedCategories,
     completedDays: Array.isArray(raw.completedDays) ? raw.completedDays : [],
     estimatedDailySpend: Number(raw.estimatedDailySpend) >= 0 ? Number(raw.estimatedDailySpend) : base.estimatedDailySpend,
   };
 }
 
+function mergeAllowancePlan(raw) {
+  const base = defaultAllowancePlan();
+  if (!raw || typeof raw !== "object") return base;
+  const numOr = (val, fallback) => {
+    const n = Number(val);
+    return val !== undefined && val !== null && Number.isFinite(n) ? Math.max(0, n) : fallback;
+  };
+  return {
+    dailyCollegeAllowance: numOr(raw.dailyCollegeAllowance, base.dailyCollegeAllowance),
+    dailySpendingLimit: numOr(raw.dailySpendingLimit, base.dailySpendingLimit),
+    monthlyAdditionalIncome: numOr(raw.monthlyAdditionalIncome, base.monthlyAdditionalIncome),
+    dayModes: raw.dayModes && typeof raw.dayModes === "object" && !Array.isArray(raw.dayModes) ? { ...raw.dayModes } : {},
+  };
+}
+
 /**
- * Backward-compatible migration from v1 (or pre-versioned) backups & localStorage
- * to Pocket Tracker 2027 (v2). Never discards existing days or savings records.
+ * Backward-compatible migration from v1/v2 (or pre-versioned) backups & localStorage
+ * to v3. Never discards existing days, savings, or goals.
  */
 export function migrateAppData(parsed) {
   if (!parsed || typeof parsed !== "object") return emptyAppData();
@@ -150,6 +169,8 @@ export function migrateAppData(parsed) {
   const budgets = mergeBudgets(parsed.budgets);
   const transportSettings = mergeTransportSettings(parsed.transportSettings);
   const noSpendChallenge = mergeNoSpendChallenge(parsed.noSpendChallenge);
+  const allowancePlan = mergeAllowancePlan(parsed.allowancePlan);
+  const checkins = parsed.checkins && typeof parsed.checkins === "object" && !Array.isArray(parsed.checkins) ? parsed.checkins : {};
   const yearlyTargets =
     parsed.yearlyTargets && typeof parsed.yearlyTargets === "object"
       ? { "2027": 12000, ...parsed.yearlyTargets }
@@ -165,6 +186,9 @@ export function migrateAppData(parsed) {
     budgets,
     transportSettings,
     noSpendChallenge,
+    allowancePlan,
+    checkins,
     yearlyTargets,
+    onboardingDismissed: Boolean(parsed.onboardingDismissed),
   };
 }
